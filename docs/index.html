@@ -412,7 +412,7 @@
         <a href="#skinned">蒙皮 GPU 管线</a>
         <a href="#balancer">Overdraw 均衡</a>
         <a href="#lighting">毛发光照</a>
-        <a href="#review">复盘与演进</a>
+        <a href="#roadmap">演进路线</a>
       </nav>
       <div class="nav-actions">
         <button id="themeToggle" class="btn" type="button" title="切换深浅色主题">🌓 主题</button>
@@ -829,38 +829,32 @@
       </div>
     </section>
 
-    <!-- 06: Engineering Review & Roadmap -->
-    <section id="review">
-      <div>
-        <div class="eyebrow">06 · 复盘与演进</div>
-        <h2>源码级细节审视与后续演进方向</h2>
+    <!-- 06: Roadmap -->
+    <section id="roadmap">
+      <div class="flex-between" style="flex-wrap: wrap;">
+        <div>
+          <div class="eyebrow">06 · 演进路线</div>
+          <h2>后续技术演进方向</h2>
+        </div>
+        <span class="badge badge-primary">Roadmap</span>
       </div>
 
       <div class="grid grid-2">
         <div class="card">
-          <div class="flex-between">
-            <h3>已完成的代码细节打磨</h3>
-            <span class="badge badge-ok">已修复合入</span>
-          </div>
-          <ul class="list-clean">
-            <li><span style="color: var(--success); font-weight: 700;">✓</span><span><strong>主光颜色能量修正：</strong>移除 <code>FurLighting.hlsl</code> 中对高光与背光多余的 <code>light.color²</code> 乘算，保证彩色光照能量准确。</span></li>
-            <li><span style="color: var(--success); font-weight: 700;">✓</span><span><strong>层数上限与缩放修正：</strong><code>FurLayerBalancer</code> 新增 <code>SetMaxLayerCount(64)</code> 防贴脸实例数暴涨，静态毛发长度同步乘以 <code>lossyScale</code>。</span></li>
-            <li><span style="color: var(--success); font-weight: 700;">✓</span><span><strong>零 GC 逐相机视锥剔除：</strong>缓存每相机 <code>Plane[6]</code> 并用 <code>TestPlanesAABB + cullingMask</code> 替代粗粒度 <code>isVisible</code>。</span></li>
-            <li><span style="color: var(--success); font-weight: 700;">✓</span><span><strong>Shader 公共逻辑抽离：</strong>将静态与蒙皮两份 Shader 约 85% 重复代码统一抽至 <code>Includes/ShellBasedFurPass.hlsl</code>。</span></li>
-          </ul>
+          <h3><span style="color: var(--primary); margin-right: 6px;">→</span>Shell + Fin 混合渲染</h3>
+          <p class="subtext" style="font-size: 12.5px;">结合项目中预留的 <code>FinBasedFur.unity</code>，在轮廓掠射角补充 Fin（鳍片），彻底解决壳层边缘露缝。</p>
         </div>
-
         <div class="card">
-          <div class="flex-between">
-            <h3>下一步技术演进路线</h3>
-            <span class="badge badge-primary">Roadmap</span>
-          </div>
-          <ul class="list-clean">
-            <li><span style="color: var(--primary); font-weight: 700;">→</span><span><strong>Shell + Fin 混合渲染：</strong>结合项目中预留的 <code>FinBasedFur.unity</code>，在轮廓掠射角补充 Fin（鳍片），彻底解决壳层边缘露缝。</span></li>
-            <li><span style="color: var(--primary); font-weight: 700;">→</span><span><strong>惯性弹簧动态摆动：</strong>C# 追踪角色加速度做二阶阻尼并传入 Shader 叠加到 <code>_BaseMove</code>，低成本实现跑动与风场毛发甩动。</span></li>
-            <li><span style="color: var(--primary); font-weight: 700;">→</span><span><strong>Kajiya-Kay 各向异性高光：</strong>利用切线/副切线与噪声扰动替代 Blinn-Phong，呈现丝滑动物皮毛的高光带。</span></li>
-            <li><span style="color: var(--primary); font-weight: 700;">→</span><span><strong>GPU Driven 间接绘制：</strong>将视锥剔除与层数计算下沉至 Compute Shader，配合 <code>DrawProceduralIndirect</code> 支撑大群体毛发渲染。</span></li>
-          </ul>
+          <h3><span style="color: var(--primary); margin-right: 6px;">→</span>惯性弹簧动态摆动</h3>
+          <p class="subtext" style="font-size: 12.5px;">C# 追踪角色加速度做二阶阻尼并传入 Shader 叠加到 <code>_BaseMove</code>，低成本实现跑动与风场毛发甩动。</p>
+        </div>
+        <div class="card">
+          <h3><span style="color: var(--primary); margin-right: 6px;">→</span>Kajiya-Kay 各向异性高光</h3>
+          <p class="subtext" style="font-size: 12.5px;">利用切线/副切线与噪声扰动替代 Blinn-Phong，呈现丝滑动物皮毛的高光带。</p>
+        </div>
+        <div class="card">
+          <h3><span style="color: var(--primary); margin-right: 6px;">→</span>GPU Driven 间接绘制</h3>
+          <p class="subtext" style="font-size: 12.5px;">将视锥剔除与层数计算下沉至 Compute Shader，配合 <code>DrawProceduralIndirect</code> 支撑大群体毛发渲染。</p>
         </div>
       </div>
     </section>
