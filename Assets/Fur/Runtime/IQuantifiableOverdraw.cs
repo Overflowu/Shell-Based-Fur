@@ -21,12 +21,12 @@ namespace Aperture.Fur.Runtime
             return relativeHeight;
         }
 
-        public float GetExpectedLayerCount(Camera camera, float relativeHeight, float quality)
+        public float GetExpectedLayerCount(Camera camera, float relativeHeight, float quality, int maxLayerCount = 64)
         {
-            float furLengthOS = GetFurLength();
-            float expectedLayerCount = furLengthOS * relativeHeight * camera.pixelHeight * quality;
+            float furLengthWS = GetFurLength();
+            float expectedLayerCount = furLengthWS * relativeHeight * camera.pixelHeight * quality;
 
-            return expectedLayerCount;
+            return Mathf.Clamp(expectedLayerCount, 0.0f, maxLayerCount);
         }
     }
 }

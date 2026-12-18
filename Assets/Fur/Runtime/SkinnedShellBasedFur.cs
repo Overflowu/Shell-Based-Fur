@@ -111,7 +111,7 @@ namespace Aperture.Fur.Runtime
 
         private void OnBeginCameraRendering(ScriptableRenderContext renderContext, Camera camera)
         {
-            if (m_Renderer.isVisible)
+            if (m_Renderer.enabled && FurLayerBalancer.IsVisibleInCamera(camera, m_Renderer.bounds, gameObject.layer))
             {
                 Render(camera);
             }
@@ -266,7 +266,7 @@ namespace Aperture.Fur.Runtime
 
         public float GetRelativeHeight(Camera camera)
         {
-            if(m_Renderer.isVisible)
+            if (m_Renderer.enabled && FurLayerBalancer.IsVisibleInCamera(camera, m_Renderer.bounds, gameObject.layer))
             {
                 float distance = (m_Renderer.bounds.center - camera.transform.position).magnitude;
                 float size = Mathf.Max(Mathf.Max(m_Renderer.bounds.size.x, m_Renderer.bounds.size.y), m_Renderer.bounds.size.z);

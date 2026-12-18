@@ -65,10 +65,10 @@ half3 FurLighting(FurSurfaceData furSurfaceData, half3 normalWS, half3 positionW
 
     half fresnel = 1.0 - max(0.0, dot(N, V));
     half rimLight = fresnel * fresnel;
-    half3 backLight = smoothstep(0.5, 1.0, dot(-V, L+N)) * furSurfaceData.specular.rgb;
+    half3 backLight = smoothstep(0.5, 1.0, dot(-V, L + N)) * furSurfaceData.specular.rgb * furSurfaceData.light.color;
     half3 lightingSpecular = LightingSpecular(furSurfaceData.light.color, furSurfaceData.light.direction, N, V, furSurfaceData.specular, furSurfaceData.smoothness);
     half3 directLightingDiffuse = LightingLambert(furSurfaceData.light.color, L, N) * baseColor.rgb * shadow + additionalLightsColor;
-    half3 directLightingSpecular = saturate((lightingSpecular + backLight) * furSurfaceData.light.color * furSurfaceData.light.color * shadow + rimLight * 0.2);
+    half3 directLightingSpecular = saturate((lightingSpecular + backLight) * shadow + rimLight * 0.2);
     half3 indirectLightingDiffuse = SampleSH(N) * baseColor.rgb;
     half3 finalLighting = directLightingDiffuse + directLightingSpecular + indirectLightingDiffuse;
     return finalLighting;

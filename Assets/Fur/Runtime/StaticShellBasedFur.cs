@@ -50,7 +50,7 @@ namespace Aperture.Fur.Runtime
 
         private void OnBeginCameraRendering(ScriptableRenderContext renderContext, Camera camera)
         {
-            if (m_Renderer.isVisible)
+            if (m_Renderer.enabled && FurLayerBalancer.IsVisibleInCamera(camera, m_Renderer.bounds, gameObject.layer))
             {
                 Render(camera);
             }
@@ -82,7 +82,7 @@ namespace Aperture.Fur.Runtime
         //计算相对高度
         public float GetRelativeHeight(Camera camera)
         {
-            if (m_Renderer.isVisible)
+            if (m_Renderer.enabled && FurLayerBalancer.IsVisibleInCamera(camera, m_Renderer.bounds, gameObject.layer))
             {
                 float distance = (m_Renderer.bounds.center - camera.transform.position).magnitude;
                 float size = Mathf.Max(Mathf.Max(m_Renderer.bounds.size.x, m_Renderer.bounds.size.y), m_Renderer.bounds.size.z);
@@ -96,7 +96,9 @@ namespace Aperture.Fur.Runtime
         {
             if (m_Material != null && m_Material.HasProperty(ShaderProperties.FUR_LENGTH))
             {
-                return m_Material.GetFloat(ShaderProperties.FUR_LENGTH);
+                Vector3 scale = transform.lossyScale;
+                float maxScale = Mathf.Max(Mathf.Abs(scale.x), Mathf.Max(Mathf.Abs(scale.y), Mathf.Abs(scale.z)));
+                return m_Material.GetFloat(ShaderProperties.FUR_LENGTH) * maxScale;
             }
             return 0.0f;
         }

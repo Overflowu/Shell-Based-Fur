@@ -21,9 +21,19 @@ namespace Aperture.Fur.Runtime
         private static float s_MaxOverdraw = 5.0f;
 
         /// <summary>
+        /// 单物体最大毛发层数上限，避免极端贴脸时实例数暴涨
+        /// </summary>
+        private static int s_MaxLayerCount = 64;
+
+        /// <summary>
         /// 每个相机下统计的总预估Overdraw
         /// </summary>
         private static Dictionary<Camera, float> s_Camera2EstimatedOverdraw = new Dictionary<Camera, float>();
+
+        /// <summary>
+        /// 每个相机的视锥体平面缓存（复用数组避免每帧GCAlloc）
+        /// </summary>
+        private static Dictionary<Camera, Plane[]> s_Camera2FrustumPlanes = new Dictionary<Camera, Plane[]>();
 
         /// <summary>
         /// 需要处理的对象
@@ -33,6 +43,7 @@ namespace Aperture.Fur.Runtime
         static FurLayerBalancer()
         {
             s_Camera2EstimatedOverdraw.Clear();
+            s_Camera2FrustumPlanes.Clear();
             s_QuantifiableOverdrawObjects.Clear();
 
             RenderPipelineManager.beginFrameRendering += OnBeginFrameRendering;
@@ -44,8 +55,34 @@ namespace Aperture.Fur.Runtime
 
             for (int i = 0; i < cameras.Length; i++)
             {
-                CalcEstimatedOverdraw(cameras[i]);
+                Camera camera = cameras[i];
+                if (!s_Camera2FrustumPlanes.TryGetValue(camera, out Plane[] planes))
+                {
+                    planes = new Plane[6];
+                    s_Camera2FrustumPlanes[camera] = planes;
+                }
+                GeometryUtility.CalculateFrustumPlanes(camera, planes);
+
+                CalcEstimatedOverdraw(camera);
             }
+        }
+
+        /// <summary>
+        /// 判断指定包围盒是否位于当前相机视锥体内
+        /// </summary>
+        public static bool IsVisibleInCamera(Camera camera, Bounds bounds, int layer)
+        {
+            if (camera == null || (camera.cullingMask & (1 << layer)) == 0)
+            {
+                return false;
+            }
+
+            if (s_Camera2FrustumPlanes.TryGetValue(camera, out Plane[] planes))
+            {
+                return GeometryUtility.TestPlanesAABB(planes, bounds);
+            }
+
+            return true;
         }
 
         /// <summary>
@@ -63,7 +100,16 @@ namespace Aperture.Fur.Runtime
         /// <param name="overdraw"></param>
         public static void SetMaxOverdraw(float overdraw)
         {
-            s_MaxOverdraw = overdraw;
+            s_MaxOverdraw = Mathf.Max(0.0f, overdraw);
+        }
+
+        /// <summary>
+        /// 设置单个毛发物体允许的最大壳层数上限
+        /// </summary>
+        /// <param name="maxLayerCount"></param>
+        public static void SetMaxLayerCount(int maxLayerCount)
+        {
+            s_MaxLayerCount = Mathf.Max(1, maxLayerCount);
         }
 
         /// <summary>
@@ -78,17 +124,15 @@ namespace Aperture.Fur.Runtime
             {
                 IQuantifiableOverdraw quantifiableOverdraw = s_QuantifiableOverdrawObjects[i];
                 float relativeHeight = quantifiableOverdraw.GetRelativeHeight(camera);
+                if (relativeHeight <= 0.0f)
+                {
+                    continue;
+                }
+
                 float relativeWidth = relativeHeight / camera.aspect;
                 //预期层数
-                float expectedLayerCount = quantifiableOverdraw.GetExpectedLayerCount(camera, relativeHeight, s_FurQuality);
+                float expectedLayerCount = quantifiableOverdraw.GetExpectedLayerCount(camera, relativeHeight, s_FurQuality, s_MaxLayerCount);
                 //屏占比
-                //float furLength = quantifiableOverdraw.GetFurLength();
-                //for(int j = 0; j < expectedLayerCount; j++)
-                //{
-                //    float weight = (j + 1) / expectedLayerCount;
-                //    float screenOccupancy = Mathf.Min(1.0f, relativeHeight * (1.0f + furLength * 2)) * Mathf.Min(1.0f, relativeWidth * (1.0f + furLength * 2));
-                //    overdraw += screenOccupancy * expectedLayerCount;
-                //}
                 float screenOccupancy = Mathf.Min(1.0f, relativeHeight) * Mathf.Min(1.0f, relativeWidth);
                 overdraw += screenOccupancy * expectedLayerCount;
             }
@@ -106,7 +150,12 @@ namespace Aperture.Fur.Runtime
             if(s_Camera2EstimatedOverdraw.TryGetValue(camera, out float currentOverdraw))
             {
                 float relativeHeight = quantifiableOverdraw.GetRelativeHeight(camera);
-                float expectedLayerCount = quantifiableOverdraw.GetExpectedLayerCount(camera, relativeHeight, s_FurQuality);
+                if (relativeHeight <= 0.0f)
+                {
+                    return 0;
+                }
+
+                float expectedLayerCount = quantifiableOverdraw.GetExpectedLayerCount(camera, relativeHeight, s_FurQuality, s_MaxLayerCount);
 
                 float balancedRate = Mathf.Min(1.0f, currentOverdraw > 0 ? (s_MaxOverdraw / currentOverdraw) : 1.0f);
                 return Mathf.FloorToInt(balancedRate * expectedLayerCount);
